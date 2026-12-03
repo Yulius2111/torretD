@@ -1,0 +1,39 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TorrentHub</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--cd:#f1f3f5;--ac:#2563eb;--mu:#6b7280}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--fg:#eee;--cd:#1e1e1e;--mu:#9ca3af}}
+body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--cd);position:sticky;top:0}
+button,input{font:inherit;padding:9px;border-radius:8px;border:1px solid #8885;background:var(--bg);color:var(--fg)}
+.p{background:var(--ac);color:#fff;border:0}
+#dr{position:fixed;top:0;bottom:0;left:0;width:70%;max-width:280px;background:var(--cd);transform:translateX(-100%);transition:.2s;padding:16px;z-index:9;box-sizing:border-box}
+#dr.o{transform:none}#dr a{display:block;padding:12px;border-radius:8px}
+main{padding:14px;max-width:640px;margin:auto}
+.c{background:var(--cd);padding:12px;border-radius:10px;margin:10px 0}
+.bar{height:8px;background:#8883;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ac)}
+label{display:block;margin:8px 0 2px;color:var(--mu);font-size:13px}input{width:100%;box-sizing:border-box}
+.t button{margin:0 4px 6px 0}
+</style></head><body>
+<header><button onclick="dr.classList.toggle('o')">☰</button><b>TorrentHub</b><span id="st" style="margin-left:auto;font-size:13px"></span></header>
+<div id="dr"><h3>Menu</h3>
+<a href="#" onclick="go('acc')">Akun &amp; Drive</a><a href="#" onclick="go('libtorrent')">Torrent (libtorrent)</a><a href="#" onclick="go('http')">Link langsung</a>
+<a href="#" onclick="go('jobs')">Antrian &amp; progres</a><a href="#" onclick="go('tut')">Tutorial</a></div>
+<main></main>
+<script>
+const E={libtorrent:["Torrent (libtorrent)","Magnet link. Mesin torrent bawaan aplikasi.",["folder","limit"]],http:["Link langsung","Unduh dari link http/https biasa.",["folder"]]};
+const L={folder:"Subfolder di Drive",limit:"Batas unduh (KB/s, 0 = bebas)"};
+const T=["Buka menu ☰ kiri atas, pilih Akun &amp; Drive, lalu Pilih folder Drive. Cukup sekali, tersimpan.","Pilih mesin: Torrent (magnet) atau Link langsung.","Tempel link, atur subfolder dan batas kecepatan, lalu tekan Mulai unduh.","Pantau di Antrian &amp; progres. Setelah 100% file otomatis disalin ke folder Drive. Pengaturan tersimpan."];
+let cfg={},view="libtorrent",step=0;const m=document.querySelector("main"),dr=document.getElementById("dr");
+const B=window.Android;const api=async(p,b)=>{if(p=="/api/config")return JSON.parse(B.config(b?JSON.stringify(b):""));if(p=="/api/status")return JSON.parse(B.status());if(p=="/api/start")return JSON.parse(B.start(b.engine,b.src));if(p=="/api/jobs")return JSON.parse(B.jobs());if(p=="/api/stop")return JSON.parse(B.stop(b.id))};
+function go(v){view=v;dr.classList.remove("o");draw()}
+function sv(el){cfg[view][el.dataset.k]=["limit","seed_time"].includes(el.dataset.k)?Number(el.value)||0:el.value;api("/api/config",cfg)}
+async function start(){const s=document.getElementById("src").value;if(!s)return;await api("/api/start",{engine:view,src:s});go("jobs")}
+async function jobs(){const j=await api("/api/jobs");m.innerHTML="<h2>Antrian</h2>"+(j.length?j.reverse().map(x=>`<div class=c><b>${x.engine}</b> · ${x.status}<div style="font-size:12px;color:var(--mu);word-break:break-all">${x.src.replace(/</g,"&lt;")}</div><div class=bar><i style="width:${x.pct}%"></i></div>${x.pct}% ${x.speed}${["selesai","gagal","dihentikan"].includes(x.status)||x.status.startsWith("error")?"":` <button onclick="api('/api/stop',{id:'${x.id}'})">Stop</button>`}</div>`).join(""):"<p>Belum ada unduhan.</p>")}
+async function acc(){const s=await api("/api/status");m.innerHTML=`<h2>Akun &amp; Drive</h2><div class=c>Folder Drive: <b>${s.drive?"sudah dipilih ✓":"belum dipilih"}</b><p>Pilih folder Google Drive lewat pemilih Android. Login memakai akun Google di HP dan tersimpan permanen.</p><button class=p onclick="Android.pickFolder()">Pilih folder Drive</button></div>`}
+function draw(){
+if(E[view]){const e=E[view];m.innerHTML=`<h2>${e[0]}</h2><p>${e[1]}</p><div class=c><label>Magnet / link</label><input id=src placeholder="magnet:?xt=..."><button class=p style="margin-top:10px" onclick=start()>Mulai unduh</button></div><div class=c><b>Pengaturan ${e[0]}</b>${e[2].map(k=>`<label>${L[k]}</label><input data-k=${k} value="${String(cfg[view][k]).replace(/"/g,"&quot;")}" onchange=sv(this)>`).join("")}</div>`}
+else if(view=="jobs")jobs();else if(view=="acc")acc();
+else m.innerHTML=`<h2>Tutorial</h2><div class=t>${T.map((_,i)=>`<button class="${i==step?"p":""}" onclick="step=${i};draw()">Langkah ${i+1}</button>`).join("")}</div><div class=c>${T[step]}</div>`}
+setInterval(()=>{if(view=="jobs")jobs();if(view=="acc")acc()},2000);
+(async()=>{cfg=await api("/api/config");const s=await api("/api/status");document.getElementById("st").textContent=s.drive?"Drive ✓":"Drive ✗";if(!s.config)view="tut";draw()})();
+</script></body></html>
