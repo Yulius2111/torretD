@@ -47,7 +47,7 @@ object Engine {
     private fun torrent(j: Job, src: String, dir: File, limit: Int) {
         val s = session()
         if (limit > 0) s.downloadRateLimit(limit * 1024)
-        val data = s.fetchMagnet(src, 60, dir) ?: throw Exception("metadata gagal (magnet mati?)")
+        val data = s.fetchMagnet(src, 60, false) ?: throw Exception("metadata gagal (magnet mati?)")
         val ti = TorrentInfo.bdecode(data)
         s.download(ti, dir)
         val h = s.find(ti.infoHash())
