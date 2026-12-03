@@ -16,13 +16,13 @@ label{display:block;margin:8px 0 2px;color:var(--mu);font-size:13px}input{width:
 </style></head><body>
 <header><button onclick="dr.classList.toggle('o')">☰</button><b>TorrentHub</b><span id="st" style="margin-left:auto;font-size:13px"></span></header>
 <div id="dr"><h3>Menu</h3>
-<a href="#" onclick="go('acc')">Akun &amp; Drive</a><a href="#" onclick="go('libtorrent')">Torrent (libtorrent)</a><a href="#" onclick="go('http')">Link langsung</a>
+<a href="#" onclick="go('acc')">Akun &amp; Drive</a><a href="#" onclick="go('libtorrent')">Torrent (libtorrent)</a><a href="#" onclick="go('http')">Link langsung</a><a href="#" onclick="go('repo')">Panduan Colab (6 repo)</a>
 <a href="#" onclick="go('jobs')">Antrian &amp; progres</a><a href="#" onclick="go('tut')">Tutorial</a></div>
 <main></main>
 <script>
 const E={libtorrent:["Torrent (libtorrent)","Magnet link. Mesin torrent bawaan aplikasi.",["folder","limit"]],http:["Link langsung","Unduh dari link http/https biasa.",["folder"]]};
 const L={folder:"Subfolder di Drive",limit:"Batas unduh (KB/s, 0 = bebas)"};
-const T=["Buka menu ☰ kiri atas, pilih Akun &amp; Drive, lalu Pilih folder Drive. Cukup sekali, tersimpan.","Pilih mesin: Torrent (magnet) atau Link langsung.","Tempel link, atur subfolder dan batas kecepatan, lalu tekan Mulai unduh.","Pantau di Antrian &amp; progres. Setelah 100% file otomatis disalin ke folder Drive. Pengaturan tersimpan."];
+const T=["Buka menu ☰ kiri atas, pilih Akun &amp; Drive, lalu Pilih folder Drive. Cukup sekali, tersimpan.","Pilih mesin: Torrent (magnet) atau Link langsung.","Tempel link, atur subfolder dan batas kecepatan, lalu tekan Mulai unduh.","Pantau di Antrian &amp; progres. Setelah 100% file otomatis disalin ke folder Drive. Pengaturan tersimpan.","Alternatif: menu Panduan Colab membuka Drive dan Colab di dalam aplikasi dengan panduan langkah demi langkah."];
 let cfg={},view="libtorrent",step=0;const m=document.querySelector("main"),dr=document.getElementById("dr");
 const B=window.Android;const api=async(p,b)=>{if(p=="/api/config")return JSON.parse(B.config(b?JSON.stringify(b):""));if(p=="/api/status")return JSON.parse(B.status());if(p=="/api/start")return JSON.parse(B.start(b.engine,b.src));if(p=="/api/jobs")return JSON.parse(B.jobs());if(p=="/api/stop")return JSON.parse(B.stop(b.id))};
 function go(v){view=v;dr.classList.remove("o");draw()}
@@ -30,9 +30,17 @@ function sv(el){cfg[view][el.dataset.k]=["limit","seed_time"].includes(el.datase
 async function start(){const s=document.getElementById("src").value;if(!s)return;await api("/api/start",{engine:view,src:s});go("jobs")}
 async function jobs(){const j=await api("/api/jobs");m.innerHTML="<h2>Antrian</h2>"+(j.length?j.reverse().map(x=>`<div class=c><b>${x.engine}</b> · ${x.status}<div style="font-size:12px;color:var(--mu);word-break:break-all">${x.src.replace(/</g,"&lt;")}</div><div class=bar><i style="width:${x.pct}%"></i></div>${x.pct}% ${x.speed}${["selesai","gagal","dihentikan"].includes(x.status)||x.status.startsWith("error")?"":` <button onclick="api('/api/stop',{id:'${x.id}'})">Stop</button>`}</div>`).join(""):"<p>Belum ada unduhan.</p>")}
 async function acc(){const s=await api("/api/status");m.innerHTML=`<h2>Akun &amp; Drive</h2><div class=c>Folder Drive: <b>${s.drive?"sudah dipilih ✓":"belum dipilih"}</b><p>Pilih folder Google Drive lewat pemilih Android. Login memakai akun Google di HP dan tersimpan permanen.</p><button class=p onclick="Android.pickFolder()">Pilih folder Drive</button></div>`}
+const R=[["menukaonline/Torrents-to-Google-Drive","qBittorrent + Rclone, ada web UI. Paling mudah.","Tunggu link web UI qBittorrent muncul di output notebook, buka link itu, lalu tambahkan magnet link."],
+["vybhav72954/torrent_to_googledrive","Skrip Colab + LibTorrent, simpan ke folder Drive mana saja.","Isi magnet link dan folder tujuan Drive di notebook, lalu jalankan sel unduh."],
+["vikas-kundu/Torrent-to-Google-Drive","Tempel magnet ke transmission-cli.","Tempel magnet link di sel transmission-cli lalu jalankan."],
+["ogkunald/Torrent-Drive-Telegram-Bot-Using-Colab","Bot Telegram. Pembuatnya menyebut melanggar kebijakan Colab.","Butuh token bot Telegram (dari @BotFather). Risiko akun Colab diblokir."],
+["kvmsc/colabtorrent","Paling sederhana: unggah .torrent, mount Drive, transmission-cli.","Unggah file .torrent di panel Files Colab, lalu jalankan sel unduh."],
+["DanyTPG/colab-torrent-drive","Ke shared drive atau Drive pribadi + link langsung.","Ikuti sel setup: pilih shared drive atau Drive pribadi, lalu tempel magnet link."]];
+function repo(){m.innerHTML=`<h2>Panduan Colab</h2><p>Pilih repo. Browser terbuka di dalam aplikasi dengan panduan di bawahnya.</p><div class=c><button onclick="Android.openTab('drive')">Buka Drive</button> <button onclick="Android.openTab('colab')">Buka Colab</button></div>`+R.map((r,i)=>`<div class=c><b>${r[0]}</b><div style="color:var(--mu);font-size:13px">${r[1]}</div><button class=p style="margin-top:8px" onclick="pandu(${i})">Buka &amp; pandu</button></div>`).join("")}
+function pandu(i){const r=R[i];Android.browse("https://github.com/"+r[0],JSON.stringify(["drive|Login ke akun Google Anda di sini (sekali, tersimpan). Jika diblokir Google, pakai tombol Chrome lalu kembali.","repo|Baca README "+r[0]+", cari tombol Open in Colab lalu ketuk.","colab|Ketuk Connect, lalu Runtime > Run all. Izinkan akses Drive saat diminta.","colab|"+r[2],"drive|Selesai. Cek hasil unduhan di Google Drive Anda."]))}
 function draw(){
 if(E[view]){const e=E[view];m.innerHTML=`<h2>${e[0]}</h2><p>${e[1]}</p><div class=c><label>Magnet / link</label><input id=src placeholder="magnet:?xt=..."><button class=p style="margin-top:10px" onclick=start()>Mulai unduh</button></div><div class=c><b>Pengaturan ${e[0]}</b>${e[2].map(k=>`<label>${L[k]}</label><input data-k=${k} value="${String(cfg[view][k]).replace(/"/g,"&quot;")}" onchange=sv(this)>`).join("")}</div>`}
-else if(view=="jobs")jobs();else if(view=="acc")acc();
+else if(view=="jobs")jobs();else if(view=="acc")acc();else if(view=="repo")repo();
 else m.innerHTML=`<h2>Tutorial</h2><div class=t>${T.map((_,i)=>`<button class="${i==step?"p":""}" onclick="step=${i};draw()">Langkah ${i+1}</button>`).join("")}</div><div class=c>${T[step]}</div>`}
 setInterval(()=>{if(view=="jobs")jobs();if(view=="acc")acc()},2000);
 (async()=>{cfg=await api("/api/config");const s=await api("/api/status");document.getElementById("st").textContent=s.drive?"Drive ✓":"Drive ✗";if(!s.config)view="tut";draw()})();
